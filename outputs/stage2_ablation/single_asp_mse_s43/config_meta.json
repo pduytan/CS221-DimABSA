@@ -1,0 +1,95 @@
+{
+  "model_name": "microsoft/deberta-v3-base",
+  "marker_mode": "single_asp",
+  "loss_type": "mse",
+  "train_null_mode": "explicit_only",
+  "max_length": 160,
+  "epochs": 5,
+  "batch_size": 16,
+  "grad_accum": 2,
+  "lr": 2e-05,
+  "seed": 43,
+  "use_bf16": true,
+  "use_8bit_adam": true,
+  "gradient_checkpointing": false,
+  "peak_vram_gb": 3.44,
+  "elapsed_sec": 140.3,
+  "best_summary": {
+    "best_epoch": 4,
+    "eng-rest": {
+      "n": 408,
+      "VA_RMSE_2D": 1.0697,
+      "V_RMSE": 0.7207,
+      "A_RMSE": 0.7904,
+      "PCC_V": 0.8931,
+      "PCC_A": 0.7363,
+      "Oracle_Span_cF1": 0.9152
+    },
+    "eng-lap": {
+      "n": 317,
+      "VA_RMSE_2D": 1.0114,
+      "V_RMSE": 0.6774,
+      "A_RMSE": 0.751,
+      "PCC_V": 0.9218,
+      "PCC_A": 0.5431,
+      "Oracle_Span_cF1": 0.9234
+    },
+    "combined": {
+      "n": 725,
+      "VA_RMSE_2D": 1.0446,
+      "V_RMSE": 0.7021,
+      "A_RMSE": 0.7735,
+      "PCC_V": 0.9063,
+      "PCC_A": 0.6502
+    },
+    "sigma_V": 1.0,
+    "sigma_A": 1.0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.4235,
+      "combined_VA_RMSE_2D": 1.1232,
+      "rest_VA_RMSE_2D": 1.1682,
+      "lap_VA_RMSE_2D": 1.0624,
+      "sigma_V": 1.0,
+      "sigma_A": 1.0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.4859,
+      "combined_VA_RMSE_2D": 1.1505,
+      "rest_VA_RMSE_2D": 1.2062,
+      "lap_VA_RMSE_2D": 1.0744,
+      "sigma_V": 1.0,
+      "sigma_A": 1.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.3822,
+      "combined_VA_RMSE_2D": 1.0491,
+      "rest_VA_RMSE_2D": 1.0701,
+      "lap_VA_RMSE_2D": 1.0215,
+      "sigma_V": 1.0,
+      "sigma_A": 1.0
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.347,
+      "combined_VA_RMSE_2D": 1.0446,
+      "rest_VA_RMSE_2D": 1.0697,
+      "lap_VA_RMSE_2D": 1.0114,
+      "sigma_V": 1.0,
+      "sigma_A": 1.0
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.3361,
+      "combined_VA_RMSE_2D": 1.0567,
+      "rest_VA_RMSE_2D": 1.0859,
+      "lap_VA_RMSE_2D": 1.018,
+      "sigma_V": 1.0,
+      "sigma_A": 1.0
+    }
+  ]
+}

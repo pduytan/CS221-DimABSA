@@ -1,0 +1,31 @@
+# Excluded folders (local planning docs, report handoff, reference papers)
+docs/
+handoff_for_report/
+Papers/
+papers/
+
+# Model weights, checkpoints, large tokenizer dumps, archives
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+*.zip
+*.tar.gz
+outputs/**/tokenizer.json
+outputs/**/tokenizer_config.json
+outputs/**/spm.model
+outputs/**/adapter_model.*
+outputs/**/checkpoint-*/
+
+# Python / Jupyter / OS / IDE
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+*.log
+.DS_Store
+Thumbs.db

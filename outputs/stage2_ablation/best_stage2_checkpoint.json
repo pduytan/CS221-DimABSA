@@ -1,0 +1,36 @@
+{
+  "best_ckpt_dir": "D:\\UIT\\UIT-2026-2027\\CS221\\CS221_DimABSA\\outputs\\stage2_ablation\\dual_asp_opn_logsigma_s42",
+  "seed": 42,
+  "combined_VA_RMSE_2D": 0.9412,
+  "metrics": {
+    "best_epoch": 2,
+    "eng-rest": {
+      "n": 408,
+      "VA_RMSE_2D": 0.94,
+      "V_RMSE": 0.6238,
+      "A_RMSE": 0.7032,
+      "PCC_V": 0.9089,
+      "PCC_A": 0.7545,
+      "Oracle_Span_cF1": 0.9235
+    },
+    "eng-lap": {
+      "n": 317,
+      "VA_RMSE_2D": 0.9428,
+      "V_RMSE": 0.6588,
+      "A_RMSE": 0.6744,
+      "PCC_V": 0.9254,
+      "PCC_A": 0.588,
+      "Oracle_Span_cF1": 0.9257
+    },
+    "combined": {
+      "n": 725,
+      "VA_RMSE_2D": 0.9412,
+      "V_RMSE": 0.6393,
+      "A_RMSE": 0.6908,
+      "PCC_V": 0.9155,
+      "PCC_A": 0.6775
+    },
+    "sigma_V": 0.8443,
+    "sigma_A": 0.6373
+  }
+}

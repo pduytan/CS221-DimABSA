@@ -1,0 +1,31 @@
+{
+  "best_epoch": 2,
+  "eng-rest": {
+    "n": 408,
+    "VA_RMSE_2D": 0.948,
+    "V_RMSE": 0.6263,
+    "A_RMSE": 0.7117,
+    "PCC_V": 0.9082,
+    "PCC_A": 0.748,
+    "Oracle_Span_cF1": 0.923
+  },
+  "eng-lap": {
+    "n": 317,
+    "VA_RMSE_2D": 0.933,
+    "V_RMSE": 0.6366,
+    "A_RMSE": 0.682,
+    "PCC_V": 0.93,
+    "PCC_A": 0.577,
+    "Oracle_Span_cF1": 0.9263
+  },
+  "combined": {
+    "n": 725,
+    "VA_RMSE_2D": 0.9415,
+    "V_RMSE": 0.6309,
+    "A_RMSE": 0.6989,
+    "PCC_V": 0.9178,
+    "PCC_A": 0.669
+  },
+  "sigma_V": 1.0,
+  "sigma_A": 1.0
+}
