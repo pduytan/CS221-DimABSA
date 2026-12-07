@@ -1,0 +1,54 @@
+{
+  "Negator": {
+    "n": 47,
+    "dual_mean_signed_dV": -1.3657,
+    "dual_mean_signed_dA": -0.395,
+    "dual_mean_abs_dV": 2.7055,
+    "dual_mean_abs_dA": 0.7673,
+    "dual_mean_shift_2d": 2.8521,
+    "single_mean_signed_dV": -1.0755,
+    "single_mean_signed_dA": -0.3297,
+    "single_mean_abs_dV": 2.4644,
+    "single_mean_abs_dA": 0.7592,
+    "single_mean_shift_2d": 2.6257
+  },
+  "Intensifier": {
+    "n": 363,
+    "dual_mean_signed_dV": 0.1806,
+    "dual_mean_signed_dA": 0.2207,
+    "dual_mean_abs_dV": 0.2972,
+    "dual_mean_abs_dA": 0.2453,
+    "dual_mean_shift_2d": 0.3963,
+    "single_mean_signed_dV": 0.153,
+    "single_mean_signed_dA": 0.2172,
+    "single_mean_abs_dV": 0.2242,
+    "single_mean_abs_dA": 0.2216,
+    "single_mean_shift_2d": 0.3201
+  },
+  "Diminisher": {
+    "n": 94,
+    "dual_mean_signed_dV": 0.0191,
+    "dual_mean_signed_dA": -0.105,
+    "dual_mean_abs_dV": 0.3236,
+    "dual_mean_abs_dA": 0.1695,
+    "dual_mean_shift_2d": 0.3783,
+    "single_mean_signed_dV": -0.0412,
+    "single_mean_signed_dA": -0.118,
+    "single_mean_abs_dV": 0.1918,
+    "single_mean_abs_dA": 0.1466,
+    "single_mean_shift_2d": 0.2502
+  },
+  "ALL": {
+    "n": 504,
+    "dual_mean_signed_dV": 0.0062,
+    "dual_mean_signed_dA": 0.1025,
+    "dual_mean_abs_dV": 0.5267,
+    "dual_mean_abs_dA": 0.2798,
+    "dual_mean_shift_2d": 0.622,
+    "single_mean_signed_dV": 0.0023,
+    "single_mean_signed_dA": 0.1037,
+    "single_mean_abs_dV": 0.427,
+    "single_mean_abs_dA": 0.2578,
+    "single_mean_shift_2d": 0.5221
+  }
+}

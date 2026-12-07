@@ -1,0 +1,184 @@
+{
+  "mode": "e2e",
+  "model_name": "Qwen/Qwen2.5-7B-Instruct",
+  "num_votes": 1,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.2523,
+      "dev_rest_cF1": 0.5686,
+      "dev_rest_Exact_F1": 0.6205,
+      "dev_lap_cF1": 0.4268,
+      "dev_lap_Exact_F1": 0.4633,
+      "valid_json_rest": 1.0,
+      "valid_json_lap": 1.0,
+      "avg_select_score": 0.4977
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.1858,
+      "dev_rest_cF1": 0.5521,
+      "dev_rest_Exact_F1": 0.6079,
+      "dev_lap_cF1": 0.3876,
+      "dev_lap_Exact_F1": 0.4224,
+      "valid_json_rest": 1.0,
+      "valid_json_lap": 1.0,
+      "avg_select_score": 0.4698
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.1603,
+      "dev_rest_cF1": 0.5593,
+      "dev_rest_Exact_F1": 0.609,
+      "dev_lap_cF1": 0.3956,
+      "dev_lap_Exact_F1": 0.4267,
+      "valid_json_rest": 1.0,
+      "valid_json_lap": 1.0,
+      "avg_select_score": 0.4775
+    }
+  ],
+  "dev": {
+    "eng_restaurant": {
+      "metrics": {
+        "TP_cat": 327,
+        "cTP": 300.0644677520361,
+        "FP": 47,
+        "FN": 81,
+        "cPrecision": 0.8023114111017008,
+        "cRecall": 0.7354521268432257,
+        "cF1": 0.7674283062711922,
+        "Exact_P": 0.8743315508021391,
+        "Exact_R": 0.8014705882352942,
+        "Exact_F1": 0.8363171355498722,
+        "Relaxed_P": 0.946524064171123,
+        "Relaxed_R": 0.8676470588235294,
+        "Relaxed_F1": 0.9053708439897699,
+        "Matched_VA_Count": 327,
+        "Matched_VA_RMSE_2D": 1.0880389451565464,
+        "Matched_V_RMSE": 0.6615374549345981,
+        "Matched_A_RMSE": 0.8638269166308864,
+        "Mean_Euclid_Dist": 0.9319289300258945,
+        "Matched_PCC_V": 0.8850625866099349,
+        "Matched_PCC_A": 0.6418032197723441,
+        "warn_out_of_range": false,
+        "warn_duplicate": false
+      },
+      "parse_stats": {
+        "total_generations": 200,
+        "valid_json": 200,
+        "raw_items": 375,
+        "dropped_null": 0,
+        "dropped_unaligned": 1,
+        "dropped_dup": 0,
+        "valid_json_rate": 1.0
+      }
+    },
+    "eng_laptop": {
+      "metrics": {
+        "TP_cat": 216,
+        "cTP": 198.79744950590666,
+        "FP": 80,
+        "FN": 101,
+        "cPrecision": 0.6716130050875225,
+        "cRecall": 0.6271212918167403,
+        "cF1": 0.6486050554841979,
+        "Exact_P": 0.7297297297297297,
+        "Exact_R": 0.6813880126182965,
+        "Exact_F1": 0.7047308319738989,
+        "Relaxed_P": 0.8783783783783784,
+        "Relaxed_R": 0.8201892744479495,
+        "Relaxed_F1": 0.8482871125611746,
+        "Matched_VA_Count": 216,
+        "Matched_VA_RMSE_2D": 1.0707720475328901,
+        "Matched_V_RMSE": 0.6248170102488378,
+        "Matched_A_RMSE": 0.8695725855162877,
+        "Mean_Euclid_Dist": 0.9010400080057333,
+        "Matched_PCC_V": 0.9273476656022123,
+        "Matched_PCC_A": 0.47550479256807077,
+        "warn_out_of_range": false,
+        "warn_duplicate": false
+      },
+      "parse_stats": {
+        "total_generations": 200,
+        "valid_json": 200,
+        "raw_items": 298,
+        "dropped_null": 0,
+        "dropped_unaligned": 2,
+        "dropped_dup": 0,
+        "valid_json_rate": 1.0
+      }
+    }
+  },
+  "test": {
+    "eng_restaurant": {
+      "metrics": {
+        "TP_cat": 1371,
+        "cTP": 1254.4043049605925,
+        "FP": 427,
+        "FN": 758,
+        "cPrecision": 0.697666465495324,
+        "cRecall": 0.5891988280697945,
+        "cF1": 0.6388613725289495,
+        "Exact_P": 0.7625139043381535,
+        "Exact_R": 0.6439643024894317,
+        "Exact_F1": 0.6982429335370512,
+        "Relaxed_P": 0.8976640711902113,
+        "Relaxed_R": 0.7581023954908408,
+        "Relaxed_F1": 0.8220015278838808,
+        "Matched_VA_Count": 1371,
+        "Matched_VA_RMSE_2D": 1.1741973995829893,
+        "Matched_V_RMSE": 0.7142782108598283,
+        "Matched_A_RMSE": 0.931958245136732,
+        "Mean_Euclid_Dist": 0.9621660874634433,
+        "Matched_PCC_V": 0.9219396540826708,
+        "Matched_PCC_A": 0.5003720380962892,
+        "warn_out_of_range": false,
+        "warn_duplicate": false
+      },
+      "parse_stats": {
+        "total_generations": 1000,
+        "valid_json": 1000,
+        "raw_items": 1810,
+        "dropped_null": 0,
+        "dropped_unaligned": 12,
+        "dropped_dup": 0,
+        "valid_json_rate": 1.0
+      }
+    },
+    "eng_laptop": {
+      "metrics": {
+        "TP_cat": 1085,
+        "cTP": 999.0778966867914,
+        "FP": 491,
+        "FN": 889,
+        "cPrecision": 0.633932675562685,
+        "cRecall": 0.5061184886964496,
+        "cF1": 0.5628607868657981,
+        "Exact_P": 0.6884517766497462,
+        "Exact_R": 0.549645390070922,
+        "Exact_F1": 0.6112676056338028,
+        "Relaxed_P": 0.8489847715736041,
+        "Relaxed_R": 0.6778115501519757,
+        "Relaxed_F1": 0.7538028169014085,
+        "Matched_VA_Count": 1085,
+        "Matched_VA_RMSE_2D": 1.0890285697843063,
+        "Matched_V_RMSE": 0.6841478267508612,
+        "Matched_A_RMSE": 0.8473045361371113,
+        "Mean_Euclid_Dist": 0.8959425165947416,
+        "Matched_PCC_V": 0.925235707564734,
+        "Matched_PCC_A": 0.48045986277289315,
+        "warn_out_of_range": false,
+        "warn_duplicate": false
+      },
+      "parse_stats": {
+        "total_generations": 1000,
+        "valid_json": 1000,
+        "raw_items": 1584,
+        "dropped_null": 0,
+        "dropped_unaligned": 8,
+        "dropped_dup": 0,
+        "valid_json_rate": 1.0
+      }
+    }
+  }
+}
