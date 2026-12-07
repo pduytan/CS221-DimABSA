@@ -31,7 +31,7 @@ Evaluated against untouched `data/raw/*_test_task2.jsonl` with `< 1e-9` parity v
 | *Ablation: `S1(N=3 Voting) + Dual-LogSigma s42`* | `0.6623` `[0.6428, 0.6832]` | **`0.5823`** `[0.5627, 0.6050]` | `0.7098 / 0.6277` | `0.9283 / 0.9920` |
 | *Ablation: `S1-MTL(N=1) + Dual-LogSigma s42`* | `0.6549` `[0.6339, 0.6759]` | `0.5392` `[0.5191, 0.5622]` | `0.7023 / 0.5814` | `0.9379 / 1.0007` |
 
-- **Hybrid + Sinkhorn vs Local E2E Baseline (`7B`):** `+0.0274` `cF1` on `eng-rest` (`p = 0.0000`) and `+0.0152` `cF1` on `eng-lap` (`p = 0.0190`).
+- **Hybrid + Sinkhorn vs Local E2E Baseline (`7B`):** `+0.0274` `cF1` on `eng-rest` (`p < 0.001`) and `+0.0152` `cF1` on `eng-lap` (`p = 0.0190`).
 
 ---
 

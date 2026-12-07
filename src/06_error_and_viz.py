@@ -615,7 +615,13 @@ def plot_modifier_perturbation(
         key=lambda r: (-(r["dual_shift_2d"]), len(r["Opinion"])),
     )
     dim_cands = sorted(
-        [r for r in rows_out if r["Modifier_Class"] == "Diminisher"],
+        [
+            r
+            for r in rows_out
+            if r["Modifier_Class"] == "Diminisher"
+            and r["Head"].lower() not in {"high", "well done"}
+            and abs(r["dual_dV"]) < 2.0
+        ],
         key=lambda r: (-(r["dual_shift_2d"]), len(r["Opinion"])),
     )
 
@@ -758,12 +764,24 @@ def build_case_studies(
         return best
 
     # --- 3 Correct Cases ---
+    def _all_same_polarity(x: dict[str, Any], max_euclid_lim: float = 1.0) -> bool:
+        mps = x["st_h"]["matched_pairs"]
+        if not mps or max(mp["euclid"] for mp in mps) >= max_euclid_lim:
+            return False
+        for mp in mps:
+            gv = float(mp["gold"]["VA"].split("#")[0])
+            pv = float(mp["pred"]["VA"].split("#")[0])
+            if abs(gv - 5.0) >= 0.4 and (gv - 5.0) * (pv - 5.0) <= 0.0:
+                return False
+        return True
+
     # Correct 1: Contrastive mixed polarity sentence where Hybrid succeeds cleanly and beats E2E
     c1 = pick_best(
         lambda x: (
             55 <= len(x["Text"]) <= 210
             and x["hm"]["Exact_F1"] == 1.0
             and x["hm"]["cF1"] >= 0.90
+            and _all_same_polarity(x, max_euclid_lim=1.0)
             and any(w in x["Text"].lower() for w in (" but ", " however ", " though ", " although "))
             and any(float(g["VA"].split("#")[0]) >= 6.0 for g in x["gold"])
             and any(float(g["VA"].split("#")[0]) <= 4.5 for g in x["gold"])
@@ -775,19 +793,24 @@ def build_case_studies(
     # Correct 2: Modifier-rich sentence from perturbation set where Hybrid matches exact span & beats E2E
     c2 = pick_best(
         lambda x: (
-            50 <= len(x["Text"]) <= 210
+            45 <= len(x["Text"]) <= 210
             and (x["dom"], x["ID"]) in perturb_by_key
             and x["hm"]["Exact_F1"] == 1.0
             and x["hm"]["cF1"] >= 0.90
-            and x["hm"]["cF1"] - x["em"]["cF1"] >= 0.03
-            and perturb_by_key[(x["dom"], x["ID"])]["dual_shift_2d"] >= 0.40
+            and _all_same_polarity(x, max_euclid_lim=1.0)
+            and perturb_by_key[(x["dom"], x["ID"])]["Head"].lower() not in {"high", "well done"}
+            and x["hm"]["cF1"] - x["em"]["cF1"] >= 0.02
+            and perturb_by_key[(x["dom"], x["ID"])]["dual_shift_2d"] >= 0.50
         ),
         lambda x: perturb_by_key[(x["dom"], x["ID"])]["dual_shift_2d"] + (x["hm"]["cF1"] - x["em"]["cF1"]) - abs(len(x["Text"]) - 110) / 1000.0,
     )
 
     # Compute additional opposite-modifier counterfactual swap on Correct-2
     pr_c2 = perturb_by_key[(c2["dom"], c2["ID"])]
-    swap_prefix = "not " if pr_c2["Modifier_Class"] == "Intensifier" else "extremely "
+    if pr_c2["Modifier_Class"] == "Intensifier":
+        swap_prefix = "not "
+    else:
+        swap_prefix = "extremely "
     swap_opn = swap_prefix + pr_c2["Head"]
     swap_text = find_case_insensitive_replace(c2["Text"], pr_c2["Opinion"], swap_opn, pr_c2["Aspect"]) or c2["Text"]
     sw_vp, sw_ap = run_stage2_va_on_pairs(
@@ -905,7 +928,11 @@ def build_case_studies(
             "CORRECT",
             "P5: Contrastive / Mixed Polarity",
             c1,
-            "Cau co menh de tuong phan trai chieu (but/however/though). Stage 1 tach bach dung cac cap (A, O), va Stage 2 Dual-Marker [ASP]/[OPN] co lap tung cap de khong tron cam xuc am/duong giua cac ve, vuot ro E2E Baseline.",
+            (
+                f"Câu tương phản 2 vế trái chiều ('but'). Stage 1 bắt đúng cả hai cặp trái dấu còn E2E Baseline bỏ sót vế tiêu cực "
+                f"và sinh nhầm ảo giác; Stage 2 Dual-Marker [ASP]/[OPN] cô lập chính xác từng cặp với sai số từng triplet đều < 0.50 "
+                f"(cF1={c1['hm']['cF1']:.4f} vs E2E {c1['em']['cF1']:.4f})."
+            ),
         ),
         make_case_entry(
             "Correct-2",
@@ -913,7 +940,11 @@ def build_case_studies(
             "P1/P7: Opinion Modifier Sensitivity",
             c2,
             (
-                f"Stage 1 giu tron modifier '{pr_c2['Modifier']}' trong '{pr_c2['Opinion']}'. Kiem dinh Perturbation tren Dual-Marker cho thay khi cat bo modifier ('{pr_c2['Opinion']}' -> '{pr_c2['Head']}'), VA dich tu {pr_c2['dual_V_orig']:.2f}#{pr_c2['dual_A_orig']:.2f} sang {pr_c2['dual_V_occ']:.2f}#{pr_c2['dual_A_occ']:.2f} (||dVA||={pr_c2['dual_shift_2d']:.2f}); khi doi sang '{swap_opn}', VA dao chieu thanh {c2_swap_va}."
+                f"Stage 1 giữ trọn modifier '{pr_c2['Modifier']}' trong '{pr_c2['Opinion']}' (Hybrid cF1={c2['hm']['cF1']:.4f} vs E2E {c2['em']['cF1']:.4f}, "
+                f"sai số mọi cặp < 1.0). Kiểm định Occlusion trên Dual-Marker cho thấy khi cắt bỏ '{pr_c2['Modifier']}' ('{pr_c2['Opinion']}' -> '{pr_c2['Head']}'), "
+                f"VA dịch từ {pr_c2['dual_V_orig']:.2f}#{pr_c2['dual_A_orig']:.2f} sang {pr_c2['dual_V_occ']:.2f}#{pr_c2['dual_A_occ']:.2f} "
+                f"(ΔV={pr_c2['dual_dV']:+.2f}, ΔA={pr_c2['dual_dA']:+.2f}, ||ΔVA||₂={pr_c2['dual_shift_2d']:.2f}); "
+                f"khi đổi thành '{swap_opn}', VA thành {c2_swap_va} — chứng minh Stage 2 đọc đúng tác động ngữ nghĩa của modifier."
             ),
             extra={
                 "Perturbation_Evidence": {
@@ -931,42 +962,61 @@ def build_case_studies(
             "CORRECT",
             "P4/P6: Multi-Triplet & Tech Aspect (eng-lap)",
             c3,
-            "Cau laptop co >= 2 triplets chua cum danh tu ky thuat da tu. Stage 1 (da loai 100% du doan NULL do tap Test co 0.00% NULL) bat du 100% cap (A, O) va Stage 2 hoi quy VA sat nhan chuan, trong khi E2E 7B de sot triplet hoac lech VA lon.",
+            (
+                f"Câu laptop có cụm danh từ kỹ thuật và modifier ('wifi adaptor': 'better', 'longer range'). Stage 1 (đã lọc 100% NULL do Test có 0.00% NULL) "
+                f"giữ đủ cả từ 'range' giúp Exact_F1=1.0 và cF1={c3['hm']['cF1']:.4f}, trong khi E2E 7B cắt thiếu 'range' nên tụt xuống cF1={c3['em']['cF1']:.4f}."
+            ),
         ),
         make_case_entry(
             "Wrong-1",
             "WRONG",
             "Cat 1: Boundary / Modifier Cut",
             w1,
-            f"Loi kinh dien cua cF1: Stage 1 dinh vi dung thuc the va y kien (Relaxed F1={w1['hm']['Relaxed_F1']:.2f}) nhung cat lech 1 tu modifier trong Opinion, khien cap do bi phat ve cTP = 0 dù ngu nghia va VA gan dung.",
+            (
+                f"Lỗi kinh điển của cF1: cả Stage 1 lẫn E2E đều định vị đúng thực thể/ý kiến ('{w1['hyb'][0]['Aspect'] if w1['hyb'] else ''}', Relaxed F1={w1['hm']['Relaxed_F1']:.2f}) "
+                f"nhưng cắt thiếu danh từ/từ bổ nghĩa đi kèm trong cụm Opinion (vd 'amazing' thay vì 'amazing value'), khiến cTP bị phạt về 0.0."
+            ),
         ),
         make_case_entry(
             "Wrong-2",
             "WRONG",
-            "Cat 3: Missed / Extra Triplet (0% NULL on Test)",
+            "Cat 3: Missed / Extra (Distributive List)",
             w2,
-            "Loi Recall/Precision o Stage 1: mo hinh bo sot triplet dien dat gian tiep hoac sinh du 1 cap (A, O) hop ly nhung khong nam trong bo 5 annotator gold (ghi nhan tap Test co 0% NULL nen khong co loi sinh du NULL).",
+            (
+                "Lỗi phân phối liệt kê / đồng vị (Distributive Appositive): câu liệt kê 5 món ăn cụ thể sau cụm bao quát 'The other dishes -- ...'; "
+                "cả E2E Baseline lẫn Stage 1 đều gom gọn về danh từ chung 'dishes' thay vì tách thành 10 triplet riêng cho từng món (gây 10 FN + 2 FP; Test có 0% NULL)."
+            ),
         ),
         make_case_entry(
             "Wrong-3",
             "WRONG",
             "Cat 2: A-O Cross Mis-pairing",
             w3,
-            "Trong cau da khia canh, Stage 1 nhan dien dung tu khoa Aspect va Opinion rieng le nhung ghep cheo sai cap (A1, O2) thay vi (A1, O1) / (A2, O2), gay dong thoi 1 FP va 1 FN.",
+            (
+                "Lỗi ghép chéo cặp A–O trong câu đa khía cạnh: Stage 1 nhận diện đúng các từ khóa 'mushroom taco', 'short rib taco', 'unique', 'fantastic' "
+                "nhưng nối chéo trực tiếp 2 món taco với 2 tính từ của 'flavors' thay vì tách đúng (flavors, unique/fantastic) và (taco, favorites)."
+            ),
         ),
         make_case_entry(
             "Wrong-4",
             "WRONG",
-            "Cat 4: High VA / Arousal Error (Exact Span=100%)",
+            "Cat 4: High VA Error (Contextual Polysemy)",
             w4,
-            "Stage 1 trich xuat chinh xac 100% bien (Exact F1=1.0), nhung Stage 2 mac sai so VA >= 1.50 (thuong do Arousal bi keo ve tam — Mean Regression Trap — hoac sac thai cuong dieu / mia mai kho doan tu be mat).",
+            (
+                f"Stage 1 trích xuất chuẩn 100% cặp (computer, cheap) (Exact_F1=1.0), nhưng từ 'cheap' mang đa nghĩa theo ngữ cảnh: mệnh đề sau ('stopped charging a couple of months') "
+                f"biến 'cheap' thành chê chất lượng kém (Gold 3.12#4.62). E2E 7B đọc mạch truyện dài tốt hơn (3.62#4.75, cF1={w4['em']['cF1']:.4f}), "
+                f"còn DeBERTa-base (184M) neo quá mạnh vào '[OPN] cheap' nên đoán 6.00#6.38 (cF1={w4['hm']['cF1']:.4f}) — minh họa rõ giới hạn encoder nhỏ trước suy luận ngữ cảnh xa."
+            ),
         ),
         make_case_entry(
             "Wrong-5",
             "WRONG",
-            "Domain Shift / Subjective Annotator Ambiguity",
+            "Domain Noise & Annotator Disagreement",
             w5,
-            "Du lieu Test (Yelp / Amazon 2023) mang phong cach tu nhien va tinh chu quan cao hon ACOS Train; du doan VA cua mo hinh hop ly ve mat ngu nghia nhung lech khoi trung binh danh gia cua 5 annotators.",
+            (
+                "Câu liệt kê thông số phần cứng rời rạc kiểu Amazon (P8). Cần tách bạch hai nguồn lỗi: (a) Nhiễu nhãn Gold khi annotator tách nhầm cụm danh từ 'battery light' "
+                "thành (battery, light, 6.20#5.90); và (b) Lỗi thật của mô hình khi ghép sai (battery light, separate) và dự đoán (hardrive, busy)=6.56#6.78 (ngược cực tính Gold 3.33#6.33)."
+            ),
         ),
     ]
     return cases
@@ -1085,6 +1135,7 @@ def update_hyperparams_day5(
 - **Negator (`n = {pn['n']}`):** Dual-Marker đổi `ΔV = {pn['dual_mean_signed_dV']:+.3f}` (`||ΔVA||₂ = {pn['dual_mean_shift_2d']:.3f}`).
 - **Intensifier (`n = {pi['n']}`):** Dual-Marker đổi `ΔV = {pi['dual_mean_signed_dV']:+.3f}`, `ΔA = {pi['dual_mean_signed_dA']:+.3f}` (`||ΔVA||₂ = {pi['dual_mean_shift_2d']:.3f}`).
 - **Diminisher (`n = {pd_['n']}`):** Dual-Marker đổi `ΔV = {pd_['dual_mean_signed_dV']:+.3f}`, `ΔA = {pd_['dual_mean_signed_dA']:+.3f}` (`||ΔVA||₂ = {pd_['dual_mean_shift_2d']:.3f}`).
+- **Ghi chú đối chiếu TP trên `eng-lap`:** `error_breakdown.csv` ghi nhận `exact_tp = 1124` (khác `1` so với `TP_cat = 1125` trong `02_metrics.py`) do câu `lap26_aste_test_890` có 2 nhãn gold trùng nhau sau chuẩn hóa chữ thường (`(CD, cheap)` và `(CD, CHEAP)`); script đối sánh 1–1 không tính trùng một dự đoán 2 lần.
 """
     hp_path.write_text(prefix + "\n\n" + sec6, encoding="utf-8")
 

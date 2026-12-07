@@ -545,6 +545,24 @@ def save_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 
 
+def normalize_preds_for_eval(preds: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Lowercase Aspect/Opinion/Category in-memory to match load_subtask2_jsonl."""
+    normed: list[dict[str, Any]] = []
+    for r in preds:
+        items = []
+        for t in r.get("Triplet", []):
+            items.append(
+                {
+                    "Aspect": str(t["Aspect"]).lower(),
+                    "Category": str(t.get("Category", "unknown_category")).lower(),
+                    "Opinion": str(t["Opinion"]).lower(),
+                    "VA": str(t["VA"]),
+                }
+            )
+        normed.append({"ID": str(r["ID"]), "Text": str(r.get("Text", "")), "Triplet": items})
+    return normed
+
+
 def run_dry_run(raw_dir: Path, mode: str, filter_null_train: bool) -> None:
     print(f"=== DRY RUN: mode={mode}, filter_null_train={filter_null_train} ===")
     t0 = time.time()
@@ -591,11 +609,15 @@ def run_dry_run(raw_dir: Path, mode: str, filter_null_train: bool) -> None:
     voted = aggregate_votes(runs, mode=mode)
     print("  Voted (N=3):", voted)
 
-    # Check Penn-Treebank whitespace alignment
+    # Check Penn-Treebank whitespace alignment & case-normalized epoch eval
     ptb_text = "ca n ' t wait , this unit is ` ` pretty ` ` ."
     assert align_span_to_text("pretty", ptb_text) == "pretty"
     assert align_span_to_text("ca n't", ptb_text) == "ca n ' t"
-    print("[DRY RUN PASS] All dataset, parser, span alignment, dedup, and voting checks passed!")
+    g_mock = [{"ID": "x1", "Text": "Food is Great", "Triplet": [{"Aspect": "food", "Opinion": "great", "VA": "7.50#7.25"}]}]
+    p_mock = [{"ID": "x1", "Text": "Food is Great", "Triplet": [{"Aspect": "Food", "Opinion": "Great", "VA": "7.50#7.25"}]}]
+    m_chk = METRICS_MOD.evaluate_subtask2(g_mock, normalize_preds_for_eval(p_mock))
+    assert abs(m_chk["Exact_F1"] - 1.0) < 1e-9, f"Case normalization check failed: {m_chk}"
+    print("[DRY RUN PASS] All dataset, parser, span alignment, dedup, voting, and eval normalization checks passed!")
 
 
 def train_and_eval(args: argparse.Namespace) -> None:
@@ -721,8 +743,8 @@ def train_and_eval(args: argparse.Namespace) -> None:
             pred_lap, st_lap, _ = batch_infer_split(
                 model, tokenizer, dev_lap, mode=args.mode, batch_size=args.eval_batch_size, num_votes=1
             )
-            m_rest = METRICS_MOD.evaluate_subtask2(gold_dev_rest, pred_rest)
-            m_lap = METRICS_MOD.evaluate_subtask2(gold_dev_lap, pred_lap)
+            m_rest = METRICS_MOD.evaluate_subtask2(gold_dev_rest, normalize_preds_for_eval(pred_rest))
+            m_lap = METRICS_MOD.evaluate_subtask2(gold_dev_lap, normalize_preds_for_eval(pred_lap))
             select_metric = "cF1" if args.mode == "e2e" else "Exact_F1"
             avg_score = 0.5 * (m_rest[select_metric] + m_lap[select_metric])
 

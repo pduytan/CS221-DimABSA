@@ -440,6 +440,10 @@ def format_ci(ci_tuple: tuple[float, float]) -> str:
     return f"[{ci_tuple[0]:.4f}, {ci_tuple[1]:.4f}]"
 
 
+def fmt_pval(p: float) -> str:
+    return "< 0.001" if p <= 0.0 else f"{p:.4f}"
+
+
 def build_main_results_csv(
     out_csv: Path,
     headline_rows: list[dict[str, Any]],
@@ -969,8 +973,11 @@ def update_hyperparams_md(
 - **Cấu hình Hybrid chính chọn trên `val_tune` (`Dev`):** `{primary_name}`.
 - **Kết quả chính trên `eval_heldout` (`Test`, 1,000 câu/miền, khớp script chính thức `< 1e-9`):**
   - **Local E2E Baseline (`Qwen2.5-7B` QLoRA):** `eng-rest cF1 = {e2e_test['eng-rest']['cF1']:.4f}` (`Exact_F1 = {e2e_test['eng-rest']['Exact_F1']:.4f}`, `VA_RMSE = {e2e_test['eng-rest']['Matched_VA_RMSE_2D']:.4f}`), `eng-lap cF1 = {e2e_test['eng-lap']['cF1']:.4f}` (`Exact_F1 = {e2e_test['eng-lap']['Exact_F1']:.4f}`, `VA_RMSE = {e2e_test['eng-lap']['Matched_VA_RMSE_2D']:.4f}`).
-  - **Hybrid Primary (Raw):** `eng-rest cF1 = {raw_test['eng-rest']['cF1']:.4f}` (`p={bs_raw_vs_e2e['eng-rest']['p_value_two_sided']:.4f}` vs E2E; `Exact_F1 = {raw_test['eng-rest']['Exact_F1']:.4f}`, `VA_RMSE = {raw_test['eng-rest']['Matched_VA_RMSE_2D']:.4f}`), `eng-lap cF1 = {raw_test['eng-lap']['cF1']:.4f}` (`p={bs_raw_vs_e2e['eng-lap']['p_value_two_sided']:.4f}` vs E2E; `Exact_F1 = {raw_test['eng-lap']['Exact_F1']:.4f}`, `VA_RMSE = {raw_test['eng-lap']['Matched_VA_RMSE_2D']:.4f}`).
-  - **Hybrid Primary + Sinkhorn OT:** `eng-rest cF1 = {cal_test['eng-rest']['cF1']:.4f}` (`p={bs_cal_vs_e2e['eng-rest']['p_value_two_sided']:.4f}`), `eng-lap cF1 = {cal_test['eng-lap']['cF1']:.4f}` (`p={bs_cal_vs_e2e['eng-lap']['p_value_two_sided']:.4f}`).
+  - **Hybrid Primary (Raw):** `eng-rest cF1 = {raw_test['eng-rest']['cF1']:.4f}` (`p={fmt_pval(bs_raw_vs_e2e['eng-rest']['p_value_two_sided'])}` vs E2E; `Exact_F1 = {raw_test['eng-rest']['Exact_F1']:.4f}`, `VA_RMSE = {raw_test['eng-rest']['Matched_VA_RMSE_2D']:.4f}`), `eng-lap cF1 = {raw_test['eng-lap']['cF1']:.4f}` (`p={fmt_pval(bs_raw_vs_e2e['eng-lap']['p_value_two_sided'])}` vs E2E; `Exact_F1 = {raw_test['eng-lap']['Exact_F1']:.4f}`, `VA_RMSE = {raw_test['eng-lap']['Matched_VA_RMSE_2D']:.4f}`).
+  - **Hybrid Primary + Sinkhorn OT:** `eng-rest cF1 = {cal_test['eng-rest']['cF1']:.4f}` (`p={fmt_pval(bs_cal_vs_e2e['eng-rest']['p_value_two_sided'])}`), `eng-lap cF1 = {cal_test['eng-lap']['cF1']:.4f}` (`p={fmt_pval(bs_cal_vs_e2e['eng-lap']['p_value_two_sided'])}`).
+- **Ghi nhận cơ chế thực nghiệm quan trọng:**
+  - *Sinkhorn OT trên `eng-rest`:* Với `target_mode=all, reg=0.1, alpha*=0.30`, độ lệch chuẩn dự đoán làm mịn nhẹ (`V_std: 1.78→1.66`, `A_std: 0.57→0.55`), nên phần cải thiện (`VA_RMSE: 0.9282→0.8902`, `ΔcF1=+0.0018`, `p < 0.001`) chủ yếu đến từ **khử thiên lệch trung bình (Mean Bias Correction)** (`V_mean: 6.48→6.40`, `A_mean: 7.14→7.05`, kéo về sát Gold Test `6.22, 6.89` do Stage 2 train trên `explicit_only`).
+  - *Nhánh `S1-MTL` trên `eng-lap`:* Do chọn Epoch 3 (`train_loss=0.0105`, chịu ảnh hưởng cộng hưởng giữa bug cased trong vòng lặp epoch trước bản vá và sự phân mảnh 121 lớp `Category` của laptop), `S1-MTL` đạt `Relaxed_F1 = 0.7691` cao hơn `S1` (`0.7576`) nhưng tăng vọt lỗi cắt biên `Cat 1` (`242 → 337`), làm tụt `Exact_F1` (`0.6240 → 0.5814`).
 """
     hp_path.write_text(prefix + "\n\n" + new_sec, encoding="utf-8")
 
@@ -1200,9 +1207,9 @@ def main() -> None:
     bs_e2e_vs_cal = run_bs(e2e_map, prim_cal_map)
     bs_raw_vs_cal = run_bs(prim_map, prim_cal_map)
     bs_e2e_vs_s1n1s42 = run_bs(e2e_map, s1n1_s42_map)
+    bs_e2e_vs_s1n3s42 = run_bs(e2e_map, s1n3_paths[42])
     bs_s1n1s42_vs_s1n3s42 = run_bs(s1n1_s42_map, s1n3_paths[42])
     bs_single_vs_dual = run_bs(s1n1_paths[("single_asp_mse", 42)], s1n1_s42_map)
-    bs_s1n3_s42_only = run_bs(s1n3_paths[42])
 
     bs_bundle = {
         "bootstrap_resamples": args.bootstrap_resamples,
@@ -1212,6 +1219,7 @@ def main() -> None:
         "e2e_vs_primary_sinkhorn": bs_e2e_vs_cal,
         "primary_raw_vs_sinkhorn": bs_raw_vs_cal,
         "e2e_vs_s1n1_duallogsigma_s42": bs_e2e_vs_s1n1s42,
+        "e2e_vs_s1n3_duallogsigma_s42": bs_e2e_vs_s1n3s42,
         "s1n1_duallogsigma_s42_vs_s1n3_duallogsigma_s42": bs_s1n1s42_vs_s1n3s42,
         "s1n1_single_asp_mse_s42_vs_dual_logsigma_s42": bs_single_vs_dual,
     }
@@ -1290,8 +1298,8 @@ def main() -> None:
             s1n1_s42_eval["test"],
             format_ci(bs_e2e_vs_s1n1s42["eng-rest"]["cF1_B_ci95"]),
             format_ci(bs_e2e_vs_s1n1s42["eng-lap"]["cF1_B_ci95"]),
-            f"{bs_e2e_vs_s1n1s42['eng-rest']['p_value_two_sided']:.4f}",
-            f"{bs_e2e_vs_s1n1s42['eng-lap']['p_value_two_sided']:.4f}",
+            fmt_pval(bs_e2e_vs_s1n1s42["eng-rest"]["p_value_two_sided"]),
+            fmt_pval(bs_e2e_vs_s1n1s42["eng-lap"]["p_value_two_sided"]),
         )
     )
     headline_rows.append(
@@ -1299,10 +1307,10 @@ def main() -> None:
             "Hybrid: S1(N=3 Voting) + DeBERTa-base Dual LogSigma (s42)",
             "hybrid_ablation",
             s1n3_s42_eval["test"],
-            format_ci(bs_s1n3_s42_only["eng-rest"]["cF1_A_ci95"]),
-            format_ci(bs_s1n3_s42_only["eng-lap"]["cF1_A_ci95"]),
-            "",
-            "",
+            format_ci(bs_e2e_vs_s1n3s42["eng-rest"]["cF1_B_ci95"]),
+            format_ci(bs_e2e_vs_s1n3s42["eng-lap"]["cF1_B_ci95"]),
+            fmt_pval(bs_e2e_vs_s1n3s42["eng-rest"]["p_value_two_sided"]),
+            fmt_pval(bs_e2e_vs_s1n3s42["eng-lap"]["p_value_two_sided"]),
         )
     )
     if prim_id not in ("s1n1_s42", "s1n3_s42"):
@@ -1313,8 +1321,8 @@ def main() -> None:
                 prim_eval["test"],
                 format_ci(bs_e2e_vs_raw["eng-rest"]["cF1_B_ci95"]),
                 format_ci(bs_e2e_vs_raw["eng-lap"]["cF1_B_ci95"]),
-                f"{bs_e2e_vs_raw['eng-rest']['p_value_two_sided']:.4f}",
-                f"{bs_e2e_vs_raw['eng-lap']['p_value_two_sided']:.4f}",
+                fmt_pval(bs_e2e_vs_raw["eng-rest"]["p_value_two_sided"]),
+                fmt_pval(bs_e2e_vs_raw["eng-lap"]["p_value_two_sided"]),
             )
         )
     headline_rows.append(
@@ -1324,8 +1332,8 @@ def main() -> None:
             prim_cal_eval["test"],
             format_ci(bs_e2e_vs_cal["eng-rest"]["cF1_B_ci95"]),
             format_ci(bs_e2e_vs_cal["eng-lap"]["cF1_B_ci95"]),
-            f"{bs_e2e_vs_cal['eng-rest']['p_value_two_sided']:.4f}",
-            f"{bs_e2e_vs_cal['eng-lap']['p_value_two_sided']:.4f}",
+            fmt_pval(bs_e2e_vs_cal["eng-rest"]["p_value_two_sided"]),
+            fmt_pval(bs_e2e_vs_cal["eng-lap"]["p_value_two_sided"]),
         )
     )
     if mtl_dir and prim_id != "s1mtl_n1_s42":
@@ -1338,8 +1346,8 @@ def main() -> None:
                 mtl_ev,
                 format_ci(bs_e2e_vs_mtl["eng-rest"]["cF1_B_ci95"]),
                 format_ci(bs_e2e_vs_mtl["eng-lap"]["cF1_B_ci95"]),
-                f"{bs_e2e_vs_mtl['eng-rest']['p_value_two_sided']:.4f}",
-                f"{bs_e2e_vs_mtl['eng-lap']['p_value_two_sided']:.4f}",
+                fmt_pval(bs_e2e_vs_mtl["eng-rest"]["p_value_two_sided"]),
+                fmt_pval(bs_e2e_vs_mtl["eng-lap"]["p_value_two_sided"]),
             )
         )
     if has_mtl_v3 and prim_id != "s1mtl_n3_s42":
@@ -1352,8 +1360,8 @@ def main() -> None:
                 mtl_v3_ev,
                 format_ci(bs_e2e_vs_mtl_v3["eng-rest"]["cF1_B_ci95"]),
                 format_ci(bs_e2e_vs_mtl_v3["eng-lap"]["cF1_B_ci95"]),
-                f"{bs_e2e_vs_mtl_v3['eng-rest']['p_value_two_sided']:.4f}",
-                f"{bs_e2e_vs_mtl_v3['eng-lap']['p_value_two_sided']:.4f}",
+                fmt_pval(bs_e2e_vs_mtl_v3["eng-rest"]["p_value_two_sided"]),
+                fmt_pval(bs_e2e_vs_mtl_v3["eng-lap"]["p_value_two_sided"]),
             )
         )
 
@@ -1363,8 +1371,9 @@ def main() -> None:
     ablation_rows: list[dict[str, Any]] = []
     for sp in ("dev", "test"):
         ablation_rows.append(make_ablation_row("Core Comparison", "Local Baseline: E2E Qwen2.5-7B QLoRA", sp, e2e_eval[sp]["eng-rest"], e2e_eval[sp]["eng-lap"]))
-        ablation_rows.append(make_ablation_row("Core Comparison", "Hybrid: S1(N=1) + Dual-LogSigma (s42)", sp, s1n1_s42_eval[sp]["eng-rest"], s1n1_s42_eval[sp]["eng-lap"]))
-        ablation_rows.append(make_ablation_row("Core Comparison", f"Hybrid Primary: {prim_label}", sp, prim_eval[sp]["eng-rest"], prim_eval[sp]["eng-lap"]))
+        ablation_rows.append(make_ablation_row("Core Comparison", "Hybrid Primary: S1(N=1) + Dual-LogSigma (s42)" if prim_id == "s1n1_s42" else "Hybrid: S1(N=1) + Dual-LogSigma (s42)", sp, s1n1_s42_eval[sp]["eng-rest"], s1n1_s42_eval[sp]["eng-lap"]))
+        if prim_id != "s1n1_s42":
+            ablation_rows.append(make_ablation_row("Core Comparison", f"Hybrid Primary: {prim_label}", sp, prim_eval[sp]["eng-rest"], prim_eval[sp]["eng-lap"]))
 
         ablation_rows.append(make_ablation_row("Stage 1 Span Repair", "S1(N=1) Pre-Repair Raw + Dual-LogSigma (s42)", sp, s1n1_raw_eval[sp]["eng-rest"], s1n1_raw_eval[sp]["eng-lap"], "Before span align & dedup"))
         ablation_rows.append(make_ablation_row("Stage 1 Span Repair", "S1(N=1) Post-Repair + Dual-LogSigma (s42)", sp, s1n1_s42_eval[sp]["eng-rest"], s1n1_s42_eval[sp]["eng-lap"], "After exact align + NULL/dup removal"))
